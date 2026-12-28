@@ -7,12 +7,12 @@
   {
     "id": "faq-002",
     "question": "How long does delivery take?",
-    "answer": "Typically 15-30 minutes depending on your location and order volume."
+    "answer": "Orders are delivered on the date you choose when ordering. Every order is made to order, so please place it at least 2 days before your delivery date."
   },
   {
     "id": "faq-003",
     "question": "How much is the delivery fee?",
-    "answer": "Flat rate â‚±25, or free above â‚±1000 order value. May vary by distance."
+    "answer": "Flat rate ₱25, or free above ₱1000 order value. May vary by distance."
   },
   {
     "id": "faq-004",
@@ -42,17 +42,17 @@
   {
     "id": "faq-009",
     "question": "What areas do you deliver to?",
-    "answer": "We currently deliver within Muntinlupa city/area. Enter your address at checkout to confirm coverage."
+    "answer": "We currently deliver to the Muntinlupa and Las Piñas areas only. Enter your address at checkout to confirm coverage."
   },
   {
     "id": "faq-010",
     "question": "What are your operating hours?",
-    "answer": "Open every day of the week, including Saturdays and Sundays, from 10 AM to 7 PM. Last orders are accepted at 6 PM. We deliver on Sundays and holidays as normal."
+    "answer": "We take custom orders. Please place your order at least 2 days before the day you want it delivered. We deliver every day of the week, including Saturdays, Sundays and holidays, between 10 AM and 7 PM."
   },
   {
     "id": "faq-011",
     "question": "Can I schedule an order for a later time?",
-    "answer": "Not currently â€” we only accept same-day orders for immediate delivery, no advance scheduling yet."
+    "answer": "Yes. All orders are scheduled: place your order at least 2 days before your chosen delivery date. Same-day orders are not available."
   },
   {
     "id": "faq-012",
@@ -67,7 +67,7 @@
   {
     "id": "faq-014",
     "question": "What do you recommend? What's your best seller or most popular dish?",
-    "answer": "A few dishes we'd suggest trying: Special Chicken Adobo, a classic Filipino comfort dish; Crispy Lechon Kawali for something rich and indulgent; Ginataang Hipon if you like seafood in creamy coconut milk; and Sizzling Sisig for something savory and grilled. Let us know your taste preference â€” spicy, savory, seafood â€” and we can help narrow it down!",
+    "answer": "A few dishes we'd suggest trying: Special Chicken Adobo, a classic Filipino comfort dish; Crispy Lechon Kawali for something rich and indulgent; Ginataang Hipon if you like seafood in creamy coconut milk; and Sizzling Sisig for something savory and grilled. Let us know your taste preference — spicy, savory, seafood — and we can help narrow it down!",
     "note": "PLACEHOLDER: dishes listed are editorial picks, not sales-ranked. No best-seller data exists yet. Once real order volume accumulates, replace with actual top sellers from WooCommerce Analytics and re-run npm run ingest:faqs. Do not restate these as best sellers. This field is not embedded or shown to customers."
   },
   {
