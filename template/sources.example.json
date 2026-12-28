@@ -1,0 +1,12 @@
+{
+  "_note": "Copy this file to template/sources.json and edit it. Paths in include/exclude are matched from the start of the URL path; * is a wildcard. URLs listed under urls ignore include/exclude.",
+  "sitemaps": ["https://www.example.com/sitemap.xml"],
+  "urls": [],
+  "include": [],
+  "exclude": ["/cart", "/checkout", "/my-account", "/wp-admin", "/wp-login.php", "/tag/", "/author/", "/feed"],
+  "markdownDir": "content",
+  "maxPages": 200,
+  "delayMs": 300,
+  "respectRobots": true,
+  "chunk": { "maxChars": 1200, "overlapChars": 150 }
+}

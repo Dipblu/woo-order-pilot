@@ -83,7 +83,7 @@ const failures: Result[] = [];
 let total = 0;
 const check = (name: string, problem: string | null) => {
   total++;
-  if (problem) failures.push({ name, reason: problem });
+  if (problem !== null) failures.push({ name, reason: problem || '(check failed with an empty message)' });
 };
 
 for (const c of CASES) {

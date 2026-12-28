@@ -5,7 +5,7 @@ What is covered, what is not, and why the tests are shaped the way they are.
 **Not superseded each phase.** Fix things here rather than re-recording
 corrections in a handoff.
 
-Last verified: 2026-10-27.
+Last verified: 2026-12-28.
 
 ---
 
@@ -20,6 +20,8 @@ Last verified: 2026-10-27.
 | `npm run test:escalation-sync` | 13 structural checks on the escalation path in the n8n export: SMTP not Gmail, Config-driven addresses with the `=` prefix, error outputs wired, honest failure reply, Telegram alert cannot block the reply, Config node intact | no |
 | `npm run test:siteconfig` | 34 checks on the template config validator: every shipped example is valid, the blank starter is rejected, each rule fires on a broken copy | no |
 | `npm run test:handoff` | 55 checks on the generic handoff classifier across four industries, whole-word matching, policy questions, parity with the live keyword list | no |
+| `npm run test:ingest` | 109 checks on the pure ingest library: HTML to text, markdown cleaning, chunking, content-hash sync planning, deletion guard, URL and sitemap handling, robots.txt rules, source-config validation | no |
+| `npm run test:sources` | 39 checks on the crawler and file reader against real HTTP servers on localhost (redirects, redirect loops, off-site redirects and sitemaps, timeouts, robots, sitemap index, thin and non-HTML pages, duplicates, `maxPages`, request delay, User-Agent) and a temp folder | no |
 | `npm run test:retrieval` | 26 retrieval cases, `MATCH_WITHIN = 3` | yes (Supabase + OpenAI) |
 | `npm run test:connection` | connectivity smoke test | yes |
 
@@ -227,6 +229,7 @@ documented the old behaviour before assuming something broke.
 - Repo/n8n keyword drift — 7 checks.
 - Retrieval — 26 cases (requires live Supabase + OpenAI).
 - Template config and handoff — 34 + 55 checks (`test-siteconfig.ts`, `test-handoff.ts`). The handoff suite records three defects of the live `intent.ts` (substring matching: "prudent" contains "rude"; a refund *policy* question escalates) and asserts the live code still has them, so a later fix to `intent.ts` forces this file to be revisited. Each rule was checked to fail when broken (23 mutations, all caught). See `docs/TEMPLATE.md`.
+- Knowledge ingest — 109 + 39 checks (`test-ingest.ts`, `test-sources.ts`). Each rule was checked to fail when broken: 80 mutations of `ingest.ts` and `sources.ts`, 79 caught. The survivor (the file list being sorted) depends on the operating system's directory order, so a test cannot force it; the sort exists for stable output. This exercise also found two real problems: the three suites' `check` helper treated an empty failure message as a pass (fixed in all four suites that had it), and file paths were not normalised to forward slashes on Windows (`toPosixPath`). The `ingest-site.ts` command line itself is not unit-tested; it was run by hand against a real PostgreSQL 16 (text stand-in for `vector`, fake embeddings server): fresh load, identical re-run embeds nothing, editing one file re-embeds one chunk, `faq`/`product` rows untouched, the deletion guard refuses and `--force` allows, a missing folder changes nothing, `--dry-run` needs no database or OpenAI settings.
 - Rate-limiter maths — 21 cases against `src/lib/ratelimit.ts` with the clock
   pinned and `rate_limits` replaced by an in-memory table: requests 1-20 pass and
   the 21st is blocked, overlap weighting at the start / halfway / end of a window,
@@ -262,6 +265,9 @@ request with no usable IP header shares one `unknown` bucket.
 | Escalation, delivery | the structure is guarded; that SMTP actually sends needs the live credential. Verify by sending a real complaint and checking the inbox |
 | Rate limiting, SQL half | the formula is covered; the SQL is only string-checked. Whether the upsert really increments and `COALESCE` really returns 0 needs a real Postgres |
 | Load / concurrency | `ON CONFLICT DO UPDATE` under concurrent upserts is assumed correct, not verified |
+| Ingest against real Supabase and OpenAI | pgvector's `vector(1536)` type and the live embeddings call were not available; everything around them was exercised. First real run: small `maxPages`, then check the rows |
+| Ingest on real sites | tested against local servers only. JavaScript-built pages (Elementor, GoHighLevel funnels) are not rendered and come out as "almost no text" |
+| Ingest quality | whether the extracted text is *good* is a human judgement: read the `--preview` output |
 | Stale pending intents | there is no staleness logic to test |
 
 None of these are pure functions, so none fit the current suite's shape. Covering

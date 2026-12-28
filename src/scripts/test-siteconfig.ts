@@ -16,7 +16,7 @@ const failures: Array<{ name: string; reason: string }> = [];
 let total = 0;
 const check = (name: string, problem: string | null) => {
   total++;
-  if (problem) failures.push({ name, reason: problem });
+  if (problem !== null) failures.push({ name, reason: problem || '(check failed with an empty message)' });
 };
 
 // 1. examples

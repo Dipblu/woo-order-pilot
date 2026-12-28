@@ -14,7 +14,10 @@
         "test:ratelimit-sync": "tsx src/scripts/test-ratelimit-sync.ts",
         "test:escalation-sync": "tsx src/scripts/test-escalation-sync.ts",
         "test:handoff": "tsx src/scripts/test-handoff.ts",
-        "test:siteconfig": "tsx src/scripts/test-siteconfig.ts"
+        "test:siteconfig": "tsx src/scripts/test-siteconfig.ts",
+        "ingest:site": "tsx src/scripts/ingest-site.ts",
+        "test:ingest": "tsx src/scripts/test-ingest.ts",
+        "test:sources": "tsx src/scripts/test-sources.ts"
     },
     "dependencies": {
         "dotenv": "^16.4.5",

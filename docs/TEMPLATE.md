@@ -10,7 +10,7 @@ Decisions confirmed by Dennis on 2026-10-28: industry text lives in config-file
 slots; the knowledge base is loaded from site pages plus files; work is
 delivered as files plus a PowerShell block; the live workflow stays untouched.
 
-Last verified: 2026-10-27.
+Last verified: 2026-12-28.
 
 ---
 
@@ -105,6 +105,73 @@ failure-prone node in the workflow.
 Known limit, pinned as a test: negation is not understood. "I have no
 complaints" hands off.
 
+## Knowledge ingest: `npm run ingest:site` ✅
+
+Loads a site's own content into the `documents` table. Two sources, either or
+both, set in `template/sources.json` (copy `template/sources.example.json`):
+
+- **Site pages**: a sitemap (index files followed, up to 3 levels) and/or an
+  explicit URL list. `include` / `exclude` are path prefixes (`*` wildcard,
+  trailing `$` anchors); explicit URLs ignore them.
+- **Files**: `.md`, `.markdown`, `.txt` under `markdownDir`. This is where FAQ
+  answers, price lists and anything not on the website go. Front matter
+  `title:` is used if present.
+
+```powershell
+npm run ingest:site -- --dry-run                      # fetch + chunk, send nothing, no DB or OpenAI needed
+npm run ingest:site -- --dry-run --preview chunks.json   # also write every chunk out so you can READ them
+npm run ingest:site                                   # the real run
+npm run ingest:site -- --force                        # allow deleting more than half of a source
+```
+
+**Always dry-run first and read the preview.** The output is only as good as
+the text the crawler extracted, and you can only judge that by reading it.
+
+How it behaves:
+
+- Each chunk carries a context line (`Page title > Heading`) so a small chunk
+  still says what it is about, and metadata (`source` = `site` or `file`, URL or
+  path, title, heading, chunk number, content hash).
+- **Re-runs are cheap.** Chunks are compared by content hash: only new or
+  changed chunks are embedded (the paid step); chunks whose text no longer
+  exists are deleted. Running it twice in a row embeds nothing.
+- **It only owns `site` and `file` rows.** `faq` and `product` rows, loaded by
+  the older cociniña scripts, are never touched.
+- **Deletion guard.** If a run would delete more than half of the stored chunks
+  of a source (and 10 or more are stored), it refuses and changes nothing. This
+  is the "the site was down / the folder was wrong" protection. `--force`
+  overrides it deliberately. If any source fails the guard, nothing is written
+  for any source.
+- A crawl or folder that yields **zero pages changes nothing** (a missing
+  `markdownDir` is an error, not "delete everything").
+- Honours `robots.txt`; stays on the site's own origin including redirects;
+  sends an identifiable User-Agent; waits `delayMs` between page requests;
+  caps at `maxPages`.
+- Reports what it skipped and why (disallowed, off-site, not HTML, almost no
+  text, duplicate of another page, file too large or empty).
+- Cost line is an **approximation** (characters / 4 tokens at a fixed price per
+  million); check OpenAI's current pricing.
+
+### Honest limits
+
+- **No JavaScript.** The crawler reads the HTML the server sends. A page built
+  in the browser (some Elementor widgets, GoHighLevel funnels, single-page
+  apps) arrives nearly empty and is reported as "almost no text". For those,
+  paste the content into a markdown file instead.
+- **Regex HTML extraction, not a parser.** It picks `<main>` (else `<article>`s,
+  else `<body>` minus header), drops nav, footer, aside, forms, scripts and
+  styles, and turns headings and lists into text. It handles ordinary pages. It
+  is not a general HTML parser and odd markup can produce odd text, which is
+  one more reason to read the preview.
+- **`.gz` sitemaps are refused** with a message; use the plain `.xml` one.
+- **Scheduling is not built.** n8n cannot run a script that lives in this repo,
+  so re-ingest means running the command on a machine that has the repo and the
+  `.env` (Windows Task Scheduler or cron), or by hand after a content change.
+- **The embeddings and vector column are not verified end to end here.** The
+  database path was run against a real PostgreSQL 16 with a text stand-in for
+  the `vector` type and a fake embeddings server. A first run against the real
+  Supabase (pgvector, real OpenAI call) on a small `maxPages` is the real test.
+
 ## What is built, what is next
 
 | Step | Status |
@@ -112,7 +179,8 @@ complaints" hands off.
 | Config schema and validator (`src/lib/siteconfig.ts`, `npm run test:siteconfig`) | ✅ |
 | Generic handoff classifier (`src/lib/handoff.ts`, `npm run test:handoff`) | ✅ |
 | Four example configs, one blank starter | ✅ |
-| Generic knowledge ingest: URL list or sitemap, markdown, FAQ files, re-ingest on a schedule | ⏳ |
+| Generic knowledge ingest: sitemap / URL list plus markdown files (`src/lib/ingest.ts`, `src/lib/sources.ts`, `npm run ingest:site`) | ✅ |
+| Re-ingest on a schedule | ⏳ not built: run the command from the OS scheduler (see below) |
 | Workflow generator: production export in, site config in, template workflow out; credential IDs stripped; graph-integrity guard | ⏳ |
 | Sync test: "Classify Handoff" node vs `handoff.ts` | ⏳ (after the node exists) |
 | Lead-capture add-on | ⏳ |
