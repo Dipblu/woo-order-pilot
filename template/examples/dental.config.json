@@ -1,0 +1,60 @@
+{
+  "businessName": "Brightside Dental Clinic",
+  "businessDescription": "a family dental clinic",
+  "timezone": "Asia/Singapore",
+  "contact": {
+    "escalationEmail": "frontdesk@brightside.example",
+    "fromEmail": "noreply@brightside.example",
+    "contactEmail": "frontdesk@brightside.example",
+    "contactAlt": "Phone +65 6000 0000"
+  },
+  "assistant": {
+    "guardrails": [
+      "Never give medical advice, a diagnosis or a treatment recommendation. Describe only what the context says about services.",
+      "For severe pain, swelling, bleeding, a knocked-out tooth or any emergency, tell the person to call the clinic now or go to emergency services.",
+      "Never quote a price unless the context states it, and say the dentist confirms the final cost after examination."
+    ],
+    "declinePhrases": [
+      "i'm not sure",
+      "i am not sure",
+      "i don't have that information",
+      "i do not have that information",
+      "i'm not able to find",
+      "i am not able to find",
+      "i'm not able to help with that"
+    ]
+  },
+  "handoff": {
+    "keywords": [
+      "severe pain",
+      "swelling",
+      "bleeding",
+      "knocked out",
+      "allergic reaction",
+      "infection",
+      "emergency",
+      "wrong tooth",
+      "botched",
+      "overcharged",
+      "billing error",
+      "malpractice"
+    ],
+    "topicKeywords": [
+      "refund",
+      "cancel",
+      "reschedule"
+    ]
+  },
+  "retrieval": {
+    "topK": 5,
+    "noMatchThreshold": 0.2,
+    "lowConfidenceFloor": 0.5
+  },
+  "rateLimit": {
+    "limit": 20,
+    "windowMinutes": 10
+  },
+  "modules": {
+    "orderLookup": false
+  }
+}

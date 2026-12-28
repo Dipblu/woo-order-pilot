@@ -1,0 +1,41 @@
+{
+  "businessName": "REPLACE_ME",
+  "businessDescription": "REPLACE_ME",
+  "timezone": "REPLACE_ME",
+  "contact": {
+    "escalationEmail": "REPLACE_ME",
+    "fromEmail": "REPLACE_ME",
+    "contactEmail": "REPLACE_ME"
+  },
+  "assistant": {
+    "guardrails": [],
+    "declinePhrases": [
+      "i'm not sure",
+      "i am not sure",
+      "i don't have that information",
+      "i do not have that information",
+      "i'm not able to find",
+      "i am not able to find",
+      "i'm not able to help with that"
+    ]
+  },
+  "handoff": {
+    "keywords": [],
+    "topicKeywords": [
+      "refund",
+      "cancel"
+    ]
+  },
+  "retrieval": {
+    "topK": 5,
+    "noMatchThreshold": 0.2,
+    "lowConfidenceFloor": 0.5
+  },
+  "rateLimit": {
+    "limit": 20,
+    "windowMinutes": 10
+  },
+  "modules": {
+    "orderLookup": false
+  }
+}

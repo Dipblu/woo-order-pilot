@@ -1,0 +1,58 @@
+{
+  "businessName": "Northwind Analytics",
+  "businessDescription": "a subscription analytics software product",
+  "timezone": "UTC",
+  "contact": {
+    "escalationEmail": "support@northwind.example",
+    "fromEmail": "noreply@northwind.example",
+    "contactEmail": "support@northwind.example",
+    "contactAlt": "https://northwind.example/contact"
+  },
+  "assistant": {
+    "guardrails": [
+      "Never ask for or accept passwords, API keys or payment card numbers. If the person shares one, tell them to change it.",
+      "Never promise a feature, a release date or a fix. Say the product team decides and offer to pass the request on.",
+      "Do not guess at pricing. Only state plans and prices that the context lists."
+    ],
+    "declinePhrases": [
+      "i'm not sure",
+      "i am not sure",
+      "i don't have that information",
+      "i do not have that information",
+      "i'm not able to find",
+      "i am not able to find",
+      "i'm not able to help with that"
+    ]
+  },
+  "handoff": {
+    "keywords": [
+      "data breach",
+      "security incident",
+      "data loss",
+      "lost my data",
+      "charged twice",
+      "double charged",
+      "unauthorized charge",
+      "gdpr request",
+      "delete my data",
+      "outage",
+      "account hacked"
+    ],
+    "topicKeywords": [
+      "refund",
+      "cancel"
+    ]
+  },
+  "retrieval": {
+    "topK": 5,
+    "noMatchThreshold": 0.2,
+    "lowConfidenceFloor": 0.5
+  },
+  "rateLimit": {
+    "limit": 20,
+    "windowMinutes": 10
+  },
+  "modules": {
+    "orderLookup": false
+  }
+}

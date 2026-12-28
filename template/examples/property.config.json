@@ -1,0 +1,62 @@
+{
+  "businessName": "Harbour Point Realty",
+  "businessDescription": "a residential real estate agency that lists homes and condominiums for sale and for rent",
+  "timezone": "Asia/Manila",
+  "contact": {
+    "escalationEmail": "agents@harbourpoint.example",
+    "fromEmail": "noreply@harbourpoint.example",
+    "contactEmail": "hello@harbourpoint.example",
+    "contactAlt": "Viber +63 900 000 0000"
+  },
+  "assistant": {
+    "guardrails": [
+      "Never state a price, rent, availability or unit status unless the context says it, and say listings can change and the agent will confirm.",
+      "Never give legal, tax, mortgage or investment advice. For those, suggest speaking with an agent or a qualified professional.",
+      "Never promise a viewing slot. Offer to pass the request to an agent.",
+      "Do not describe a neighbourhood as safe, quiet or up-and-coming unless the context says so."
+    ],
+    "declinePhrases": [
+      "i'm not sure",
+      "i am not sure",
+      "i don't have that information",
+      "i do not have that information",
+      "i'm not able to find",
+      "i am not able to find",
+      "i'm not able to help with that"
+    ]
+  },
+  "handoff": {
+    "keywords": [
+      "book a viewing",
+      "schedule a viewing",
+      "arrange a viewing",
+      "make an offer",
+      "reservation fee",
+      "sign the contract",
+      "deposit",
+      "eviction",
+      "landlord dispute",
+      "hidden fee",
+      "misleading listing",
+      "scam",
+      "agent was rude",
+      "no response from agent"
+    ],
+    "topicKeywords": [
+      "refund",
+      "cancel"
+    ]
+  },
+  "retrieval": {
+    "topK": 5,
+    "noMatchThreshold": 0.2,
+    "lowConfidenceFloor": 0.5
+  },
+  "rateLimit": {
+    "limit": 20,
+    "windowMinutes": 10
+  },
+  "modules": {
+    "orderLookup": false
+  }
+}

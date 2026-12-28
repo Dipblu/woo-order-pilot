@@ -1,0 +1,99 @@
+{
+  "businessName": "Cociniña",
+  "businessDescription": "an online food delivery store",
+  "timezone": "Asia/Manila",
+  "contact": {
+    "escalationEmail": "owner@cocinina.example",
+    "fromEmail": "support@cocinina.example",
+    "contactEmail": "support@cocinina.example",
+    "contactAlt": "facebook.com/cocinina"
+  },
+  "assistant": {
+    "guardrails": [
+      "Do not claim any dish is popular, a best seller, or a customer favorite unless the context explicitly says so.",
+      "When the customer asks whether a dish is safe for an allergy or dietary restriction, only state what the context explicitly says about that dish. Never infer that a dish is safe because the context does not mention an allergen. If the context does not explicitly address the dish, say you cannot confirm it and ask them to check with staff before ordering."
+    ],
+    "declinePhrases": [
+      "i'm not sure",
+      "i am not sure",
+      "i don't have that information",
+      "i do not have that information",
+      "i'm not able to find",
+      "i am not able to find",
+      "i'm not able to help with that",
+      "outside what i can help",
+      "i don't have access to",
+      "reach out to our support team",
+      "speak with a person",
+      "cannot confirm",
+      "can't confirm",
+      "unable to confirm"
+    ]
+  },
+  "handoff": {
+    "keywords": [
+      "complaint",
+      "terrible",
+      "awful",
+      "worst",
+      "unacceptable",
+      "never arrived",
+      "missing item",
+      "wrong item",
+      "not happy",
+      "unhappy",
+      "disappointed",
+      "compensation",
+      "manager",
+      "escalate",
+      "cold food",
+      "arrived cold",
+      "was cold",
+      "very late",
+      "rude",
+      "poor service",
+      "bad experience",
+      "ridiculous",
+      "angry",
+      "upset",
+      "frustrated",
+      "damaged",
+      "broken",
+      "spoiled",
+      "horrible",
+      "did not arrive",
+      "has not arrived",
+      "have not received",
+      "still waiting",
+      "not on time",
+      "late delivery",
+      "took too long",
+      "still not here",
+      "wrong order",
+      "wrong food",
+      "not what i ordered",
+      "incorrect order",
+      "was cancelled",
+      "was canceled",
+      "cancelled without",
+      "canceled without",
+      "you cancelled",
+      "you canceled"
+    ],
+    "topicKeywords": [
+      "refund"
+    ]
+  },
+  "retrieval": {
+    "topK": 5,
+    "noMatchThreshold": 0.2,
+    "lowConfidenceFloor": 0.5
+  },
+  "rateLimit": {
+    "limit": 20,
+    "windowMinutes": 10
+  },
+  "modules": {
+    "orderLookup": true
+  }
+}

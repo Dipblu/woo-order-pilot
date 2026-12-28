@@ -13,11 +13,13 @@ Last verified: 2026-10-27.
 
 | Script | What it does | Needs live services |
 |---|---|---|
-| `npm run test:intent` | 69 intent-classification cases | no |
+| `npm run test:intent` | 86 intent-classification cases | no |
 | `npm run test:intent-sync` | 7 drift checks between repo and n8n | no |
 | `npm run test:ratelimit` | 21 rate-limiter cases: the 21st request trips, sliding-window overlap maths, boundary burst, clamp, IP resolution | no |
 | `npm run test:ratelimit-sync` | 10 drift checks between `src/lib/ratelimit.ts` and the rate-limit nodes in n8n (including "no literal threshold or window creeps back") | no |
 | `npm run test:escalation-sync` | 13 structural checks on the escalation path in the n8n export: SMTP not Gmail, Config-driven addresses with the `=` prefix, error outputs wired, honest failure reply, Telegram alert cannot block the reply, Config node intact | no |
+| `npm run test:siteconfig` | 34 checks on the template config validator: every shipped example is valid, the blank starter is rejected, each rule fires on a broken copy | no |
+| `npm run test:handoff` | 55 checks on the generic handoff classifier across four industries, whole-word matching, policy questions, parity with the live keyword list | no |
 | `npm run test:retrieval` | 26 retrieval cases, `MATCH_WITHIN = 3` | yes (Supabase + OpenAI) |
 | `npm run test:connection` | connectivity smoke test | yes |
 
@@ -48,7 +50,7 @@ not the extracted order number simply omits `orderNumber`.
 | File | Purpose |
 |---|---|
 | `src/lib/intent.ts` | pure `classifyIntent(message, pending)`, no n8n globals. Exports `ORDER_KEYWORDS`, `COMPLAINT_KEYWORDS` |
-| `src/scripts/test-intent.ts` | the 69 cases |
+| `src/scripts/test-intent.ts` | the 86 cases |
 | `src/scripts/test-intent-sync.ts` | the 7 drift checks |
 
 ---
@@ -218,12 +220,13 @@ documented the old behaviour before assuming something broke.
 
 ### Covered
 
-- Intent classification — 69 cases: plain FAQ, order-status keywords, complaints,
+- Intent classification — 86 cases: plain FAQ, order-status keywords, complaints,
   `complaint_with_order`, cancel requests vs cancel complaints, order-number vs
   quantity extraction, email extraction, session-state continuations, partial
   replies, unrelated follow-ups.
 - Repo/n8n keyword drift — 7 checks.
 - Retrieval — 26 cases (requires live Supabase + OpenAI).
+- Template config and handoff — 34 + 55 checks (`test-siteconfig.ts`, `test-handoff.ts`). The handoff suite records three defects of the live `intent.ts` (substring matching: "prudent" contains "rude"; a refund *policy* question escalates) and asserts the live code still has them, so a later fix to `intent.ts` forces this file to be revisited. Each rule was checked to fail when broken (23 mutations, all caught). See `docs/TEMPLATE.md`.
 - Rate-limiter maths — 21 cases against `src/lib/ratelimit.ts` with the clock
   pinned and `rate_limits` replaced by an in-memory table: requests 1-20 pass and
   the 21st is blocked, overlap weighting at the start / halfway / end of a window,
