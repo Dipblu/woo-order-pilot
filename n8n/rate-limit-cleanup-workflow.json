@@ -40,6 +40,27 @@
           "name": "Postgres account"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH deleted AS (\n  DELETE FROM pending_intents\n  WHERE updated_at < now() - interval '7 days'\n  RETURNING 1\n)\nSELECT (SELECT count(*) FROM deleted) AS rows_deleted",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        416,
+        0
+      ],
+      "id": "b63a5af7-41ad-4dbb-9038-7f218b148d01",
+      "name": "Delete Stale Pending Intents",
+      "credentials": {
+        "postgres": {
+          "id": "nII9UJDNmVB93OrV",
+          "name": "Postgres account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -49,6 +70,17 @@
         [
           {
             "node": "Delete Old Rate Limits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Old Rate Limits": {
+      "main": [
+        [
+          {
+            "node": "Delete Stale Pending Intents",
             "type": "main",
             "index": 0
           }
