@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { ORDER_KEYWORDS, COMPLAINT_KEYWORDS } from '../lib/intent.js';
+import { ORDER_KEYWORDS, COMPLAINT_KEYWORDS, classifyIntent, type PendingState } from '../lib/intent.js';
 
 // Drift guard.
 //
@@ -43,6 +43,69 @@ function extractArray(code: string, name: string): string[] {
   return items;
 }
 
+
+// Behaviour parity. Runs the REAL n8n node code against the canonical
+// classifyIntent() on a spread of messages, including every phone case. The
+// regex/keyword checks above catch edits to strings; this catches edits to logic.
+const PARITY_CASES: { message: string; pending?: PendingState }[] = [
+  { message: "What's on the menu?" },
+  { message: 'where is my order?' },
+  { message: 'where is order 771' },
+  { message: 'how can I cancel my order?' },
+  { message: 'my order was cancelled without warning' },
+  { message: '#771 hermosodennis2@gmail.com' },
+  { message: 'order 771 a@b.com phone ending 4567' },
+  { message: 'order 771 a@b.com last 4 digits of my phone number is 4567' },
+  { message: 'order 771 a@b.com 09171234567' },
+  { message: 'order 771 a@b.com +63 917 123 4567' },
+  { message: 'order 771 a@b.com 0917-123-4567' },
+  { message: 'a@b.com 09171234567' },
+  { message: '771 a@b.com 4567' },
+  { message: '771, a@b.com, 4567' },
+  { message: 'order 771 a@b.com 4567' },
+  { message: 'phone ending 4567, order 771, a@b.com' },
+  { message: 'order 1234 a@b.com phone 4567' },
+  { message: 'my phone is down, order 1234 a@b.com' },
+  { message: 'order 1234' },
+  { message: '4567' },
+  { message: '4567 771 a@b.com' },
+  { message: 'my order never arrived, order 771, a@b.com, phone ending 4567' },
+  { message: 'my order never arrived, order 771, a@b.com' },
+  { message: '4567', pending: { pending_intent: 'order_status', pending_order_number: '771', pending_email: 'a@b.com', pending_question: 'where is my order' } },
+  { message: "it's 4567.", pending: { pending_intent: 'order_status', pending_order_number: '771', pending_email: 'a@b.com' } },
+  { message: 'a@b.com 4567', pending: { pending_intent: 'order_status', pending_order_number: '771' } },
+  { message: 'c@d.com', pending: { pending_intent: 'order_status', pending_order_number: '771', pending_email: 'a@b.com', pending_phone_last4: '4567' } },
+  { message: '4567', pending: { pending_intent: 'order_status' } },
+  { message: 'a@b.com', pending: { pending_intent: 'order_status', pending_order_number: '771' } },
+];
+
+const PARITY_FIELDS = ['question', 'intent', 'orderNumber', 'email', 'phoneLast4', 'isContinuation'] as const;
+
+function runNodeCode(code: string, message: string, pending: PendingState): Record<string, unknown> {
+  const $ = (name: string) => {
+    if (name === 'Webhook - Chat') return { item: { json: { body: { question: message, sessionId: 'sess-1' } } } };
+    if (name === 'Load Pending Intent') return { item: { json: pending } };
+    throw new Error(`parity harness: unexpected node reference "${name}"`);
+  };
+  const out = new Function('$', code)($) as { json: Record<string, unknown> }[];
+  return out[0].json;
+}
+
+function parityDiffs(code: string): string[] {
+  const diffs: string[] = [];
+  for (const tc of PARITY_CASES) {
+    const pending = tc.pending ?? {};
+    const node = runNodeCode(code, tc.message, pending);
+    const canon = classifyIntent(tc.message, pending) as unknown as Record<string, unknown>;
+    for (const f of PARITY_FIELDS) {
+      if (node[f] !== canon[f]) {
+        diffs.push(`"${tc.message}"${tc.pending ? ' (pending)' : ''} -> ${f}: n8n ${JSON.stringify(node[f])}, intent.ts ${JSON.stringify(canon[f])}`);
+      }
+    }
+  }
+  return diffs;
+}
+
 type Check = { name: string; run: (code: string) => string[] };
 
 function compareLists(label: string, live: string[], canonical: string[]): string[] {
@@ -58,6 +121,10 @@ function compareLists(label: string, live: string[], canonical: string[]): strin
 }
 
 const CHECKS: Check[] = [
+  {
+    name: 'n8n node behaves like intent.ts on the parity cases (incl. phone last-4)',
+    run: (code) => parityDiffs(code),
+  },
   {
     name: 'ORDER_KEYWORDS match intent.ts',
     run: (code) => compareLists('ORDER_KEYWORDS', extractArray(code, 'ORDER_KEYWORDS'), ORDER_KEYWORDS),

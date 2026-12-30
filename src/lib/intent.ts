@@ -71,6 +71,18 @@ export const COMPLAINT_KEYWORDS = [
   'you canceled',
 ];
 
+
+// Phone verification: ONLY the last 4 digits are ever kept. A full number the
+// customer types is cut down to its last 4 here and the rest is thrown away.
+//
+// A full PH mobile number: 09171234567, +63 917 123 4567, 0917-123-4567.
+export const PHONE_FULL = /(?:\+?63|0)\s*9\d{2}[\s-]?\d{3}[\s-]?\d{4}/;
+// A labelled "last 4": "last 4 digits 4567", "phone ending in 4567", "mobile 4567".
+// Only short filler words may sit between the label and the digits, so
+// "my phone is down, order 1234" can never read 1234 as a phone number.
+export const PHONE_LABELLED =
+  /\b(?:last\s*(?:4|four)|ends?(?:\s+in)?|ending|phone|mobile|cell\w*|contact\s*(?:number|no))(?:[\s:=#.\-]|\b(?:number|num|no|is|are|was|ends?|ending|in|with|digits?|last|four|of|my|the|4)\b)*(\d{4})(?!\d)/i;
+
 export type Intent = 'faq' | 'order_status' | 'complaint' | 'complaint_with_order';
 
 /** Shape of the row returned by the "Load Pending Intent" Postgres node. */
@@ -78,6 +90,7 @@ export type PendingState = {
   pending_intent?: string | null;
   pending_order_number?: string | null;
   pending_email?: string | null;
+  pending_phone_last4?: string | null;
   pending_question?: string | null;
 };
 
@@ -86,6 +99,7 @@ export type Classification = {
   intent: Intent | string;
   orderNumber: string | null;
   email: string | null;
+  phoneLast4: string | null;
   isContinuation: boolean;
 };
 
@@ -97,6 +111,24 @@ export function classifyIntent(
   const lower = message.toLowerCase();
 
   const emailMatch = message.match(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+
+  // --- phone: last 4 digits only ---
+  // `scrubbed` is the message with any phone number cut out, so its digits are
+  // never mistaken for an order number below.
+  let scrubbed = message;
+  let phoneThisMessage: string | null = null;
+  const fullPhone = scrubbed.match(PHONE_FULL);
+  if (fullPhone) {
+    phoneThisMessage = fullPhone[0].replace(/\D/g, '').slice(-4);
+    scrubbed = scrubbed.replace(fullPhone[0], ' ');
+  }
+  if (!phoneThisMessage) {
+    const labelled = scrubbed.match(PHONE_LABELLED);
+    if (labelled) {
+      phoneThisMessage = labelled[1];
+      scrubbed = scrubbed.replace(labelled[0], ' ');
+    }
+  }
 
   // "order 771" is an order number. "can I order 20 pieces" is a quantity.
   // Both match /order\s*(\d{2,8})/, so the bare form is rejected when
@@ -119,13 +151,27 @@ export function classifyIntent(
     if (explicitHash || (!orderIsVerb && !unitFollows)) orderPhraseMatch = orderWordMatch;
   }
 
+  const explicitOrder = orderPhraseMatch || scrubbed.match(/#(\d{2,8})\b/);
+
+  // An unlabelled 4-digit number is read as the phone last 4 in two cases only:
+  //  (a) the lookup already holds an order number and this message is just that
+  //      one number ("4567", or "me@x.com 4567"), or
+  //  (b) it is the LAST of two or more numbers next to an email
+  //      ("771 me@x.com 4567").
+  let phoneBare: string | null = null;
+  const tokens = scrubbed.match(/\b\d{2,8}\b/g) || [];
+  const lastToken = tokens[tokens.length - 1];
+  if (!phoneThisMessage && lastToken && /^\d{4}$/.test(lastToken)) {
+    if (!explicitOrder && pending.pending_order_number && tokens.length === 1) phoneBare = lastToken;
+    else if (emailMatch && tokens.length >= 2 && (!explicitOrder || explicitOrder[1] !== lastToken)) phoneBare = lastToken;
+  }
+
   const orderNumMatch =
-    orderPhraseMatch ||
-    message.match(/#(\d{2,8})\b/) ||
-    (emailMatch ? message.match(/\b(\d{2,8})\b/) : null);
+    explicitOrder ||
+    (emailMatch && !(phoneBare && tokens.length === 1) ? scrubbed.match(/\b(\d{2,8})\b/) : null);
 
   const pendingIntent = pending.pending_intent || null;
-  const suppliedDetails = Boolean(emailMatch || orderNumMatch);
+  const suppliedDetails = Boolean(emailMatch || orderNumMatch || phoneThisMessage || phoneBare);
   const isContinuation = Boolean(pendingIntent && suppliedDetails);
 
   const orderNumber =
@@ -135,6 +181,11 @@ export function classifyIntent(
   const email =
     (emailMatch ? emailMatch[0].toLowerCase() : null) ||
     (isContinuation ? pending.pending_email : null) ||
+    null;
+  const phoneLast4 =
+    phoneThisMessage ||
+    phoneBare ||
+    (isContinuation ? pending.pending_phone_last4 : null) ||
     null;
 
   // "how can I cancel my order?" is a request and must not hit the
@@ -158,7 +209,7 @@ export function classifyIntent(
   
   let intent: Intent | string = 'faq';
   if (isContinuation) intent = pendingIntent as string;
-  else if (looksLikeComplaint && email && orderNumber) intent = 'complaint_with_order';
+  else if (looksLikeComplaint && email && orderNumber && phoneLast4) intent = 'complaint_with_order';
   else if (looksLikeComplaint) intent = 'complaint';
   else if (looksLikeOrderQuery) intent = 'order_status';
 
@@ -167,6 +218,7 @@ export function classifyIntent(
     intent,
     orderNumber,
     email,
+    phoneLast4,
     isContinuation,
   };
 }

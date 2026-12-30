@@ -11,6 +11,7 @@ type Expect = {
   intent?: string;
   orderNumber?: string | null;
   email?: string | null;
+  phoneLast4?: string | null;
   isContinuation?: boolean;
   question?: string;
 };
@@ -86,7 +87,7 @@ const TEST_CASES: TestCase[] = [
   },
   {
     name: 'cancellation complaint with both details routes to complaint_with_order',
-    message: 'my order was cancelled, order 771, hermosodennis2@gmail.com',
+    message: 'my order was cancelled, order 771, hermosodennis2@gmail.com, phone ending 4567',
     expect: { intent: 'complaint_with_order', orderNumber: '771', email: 'hermosodennis2@gmail.com' },
   },
 
@@ -129,7 +130,7 @@ const TEST_CASES: TestCase[] = [
   // --- complaint_with_order needs BOTH email and order number ---
   {
     name: 'complaint with both details',
-    message: 'order 771 hermosodennis2@gmail.com my food was cold food and late',
+    message: 'order 771 hermosodennis2@gmail.com 09171234567 my food was cold food and late',
     expect: { intent: 'complaint_with_order', orderNumber: '771', email: 'hermosodennis2@gmail.com' },
   },
   {
@@ -304,6 +305,129 @@ const TEST_CASES: TestCase[] = [
     name: 'nine-digit number truncated to the first eight',
     message: 'order 123456789',
     expect: { orderNumber: '12345678' },
+  },
+
+  // --- phone last-4 verification (2026-12-29) ---
+  // Only the last 4 digits are ever kept, whatever the customer types.
+  {
+    name: 'phone: labelled "phone ending"',
+    message: 'order 771 hermosodennis2@gmail.com phone ending 4567',
+    expect: { intent: 'order_status', orderNumber: '771', email: 'hermosodennis2@gmail.com', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: "last 4 digits of my phone number is"',
+    message: 'order 771 a@b.com last 4 digits of my phone number is 4567',
+    expect: { orderNumber: '771', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: full number is cut down to the last 4',
+    message: 'order 771 a@b.com 09171234567',
+    expect: { orderNumber: '771', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: +63 number with spaces',
+    message: 'order 771 a@b.com +63 917 123 4567',
+    expect: { orderNumber: '771', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: 0917-123-4567 with dashes',
+    message: 'order 771 a@b.com 0917-123-4567',
+    expect: { orderNumber: '771', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: full number never becomes the order number',
+    message: 'a@b.com 09171234567',
+    expect: { orderNumber: null, phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: bare last number after order number and email',
+    message: '771 a@b.com 4567',
+    expect: { orderNumber: '771', email: 'a@b.com', phoneLast4: '4567', intent: 'order_status' },
+  },
+  {
+    name: 'phone: comma-separated reply',
+    message: '771, a@b.com, 4567',
+    expect: { orderNumber: '771', email: 'a@b.com', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: explicit order word plus bare last number',
+    message: 'order 771 a@b.com 4567',
+    expect: { orderNumber: '771', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: label before the order number',
+    message: 'phone ending 4567, order 771, a@b.com',
+    expect: { orderNumber: '771', email: 'a@b.com', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: 4-digit order number with labelled phone',
+    message: 'order 1234 a@b.com phone 4567',
+    expect: { orderNumber: '1234', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: "phone is down" must not read the order number as a phone',
+    message: 'my phone is down, order 1234 a@b.com',
+    expect: { orderNumber: '1234', phoneLast4: null },
+  },
+  {
+    name: 'phone: a lone 4-digit order number is not a phone',
+    message: 'order 1234',
+    expect: { orderNumber: '1234', phoneLast4: null },
+  },
+  {
+    name: 'phone: none given stays null',
+    message: 'order 771 a@b.com',
+    expect: { intent: 'order_status', orderNumber: '771', phoneLast4: null },
+  },
+  {
+    name: 'phone: bare 4 digits with no pending lookup is just a faq',
+    message: '4567',
+    expect: { intent: 'faq', phoneLast4: null, isContinuation: false },
+  },
+  {
+    name: 'phone: continuation, customer replies with just the 4 digits',
+    message: '4567',
+    pending: { pending_intent: 'order_status', pending_order_number: '771', pending_email: 'a@b.com', pending_question: 'where is my order' },
+    expect: { isContinuation: true, intent: 'order_status', orderNumber: '771', email: 'a@b.com', phoneLast4: '4567', question: 'where is my order' },
+  },
+  {
+    name: 'phone: continuation, "it\'s 4567."',
+    message: "it's 4567.",
+    pending: { pending_intent: 'order_status', pending_order_number: '771', pending_email: 'a@b.com' },
+    expect: { isContinuation: true, phoneLast4: '4567', orderNumber: '771' },
+  },
+  {
+    name: 'phone: continuation, email plus 4 digits, order number from pending',
+    message: 'a@b.com 4567',
+    pending: { pending_intent: 'order_status', pending_order_number: '771' },
+    expect: { isContinuation: true, orderNumber: '771', email: 'a@b.com', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: continuation keeps the stored phone when only the email is corrected',
+    message: 'c@d.com',
+    pending: { pending_intent: 'order_status', pending_order_number: '771', pending_email: 'a@b.com', pending_phone_last4: '4567' },
+    expect: { isContinuation: true, email: 'c@d.com', orderNumber: '771', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: 4 digits with no stored order number are not read as a phone',
+    message: '4567',
+    pending: { pending_intent: 'order_status' },
+    expect: { isContinuation: false, phoneLast4: null },
+  },
+  {
+    name: 'phone: complaint with order, email and phone auto-looks-up the order',
+    message: 'my order never arrived, order 771, a@b.com, phone ending 4567',
+    expect: { intent: 'complaint_with_order', phoneLast4: '4567' },
+  },
+  {
+    name: 'phone: complaint with order and email but no phone goes to staff as a plain complaint',
+    message: 'my order never arrived, order 771, a@b.com',
+    expect: { intent: 'complaint', orderNumber: '771', phoneLast4: null },
+  },
+  {
+    name: 'QUIRK phone: a bare 4-digit number BEFORE the order number is read as the order number',
+    message: '4567 771 a@b.com',
+    expect: { orderNumber: '4567', phoneLast4: null },
   },
 ];
 
